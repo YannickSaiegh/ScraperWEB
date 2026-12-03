@@ -1,6 +1,6 @@
 # Full-Site Web Scraper & Extractor
 
-Web crawler recursivo (*Same-Domain*) e extrator completo de dados construído em **Python assíncrono** para sites estáticos e modernos (**SPAs em React, Next.js, Vue**, scroll infinito e *lazy-loading*).
+Web crawler recursivo funcional (*Same-Domain*) e extrator completo de dados construído em **Python assíncrono** para sites estáticos e modernos (**SPAs em React, Next.js, Vue**, scroll infinito e *lazy-loading*).
 
 Combina **Playwright (`async_playwright`)** para renderização JavaScript e interação dinâmica com **BeautifulSoup4**, **Trafilatura** e **Markdownify** para limpeza de *boilerplate* e conversão fiel do conteúdo principal para **Markdown**, preservando títulos, listas e tabelas.
 
