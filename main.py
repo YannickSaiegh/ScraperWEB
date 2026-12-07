@@ -375,5 +375,18 @@ def crawl(
         raise typer.Exit(code=1)
 
 
+def main() -> None:
+    launched_interactively = len(sys.argv) == 1 and sys.stdin is not None and sys.stdin.isatty()
+    try:
+        app()
+    finally:
+        if launched_interactively:
+            try:
+                console.print("\n[dim]Pressiona Enter para fechar a janela...[/dim]", end="")
+                input()
+            except EOFError:
+                pass
+
+
 if __name__ == "__main__":
-    app()
+    main()
