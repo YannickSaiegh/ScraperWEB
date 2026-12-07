@@ -254,20 +254,26 @@ class SitemapXMLDiscoverer:
     def _parse_sitemap_xml(xml_text: str) -> tuple[list[str], list[str]]:
         child_sitemaps: list[str] = []
         page_locs: list[str] = []
+
+        def _local_tag(tag: str) -> str:
+            return tag.rsplit("}", 1)[-1].lower() if "}" in tag else tag.lower()
+
         try:
-            # Remove namespaces XML para simplificar a pesquisa de tags <sitemap><loc> e <url><loc>
-            cleaned_xml = re.sub(r'\sxmlns(?::\w+)?="[^"]+"', "", xml_text, count=5)
-            root = ET.fromstring(cleaned_xml)
-            root_tag = root.tag.split("}")[-1].lower()
+            root = ET.fromstring(xml_text)
+            root_tag = _local_tag(root.tag)
 
             if root_tag == "sitemapindex":
-                for sm in root.findall(".//sitemap/loc"):
-                    if sm.text and sm.text.strip():
-                        child_sitemaps.append(sm.text.strip())
-            else:
-                for loc in root.findall(".//url/loc"):
-                    if loc.text and loc.text.strip():
-                        page_locs.append(loc.text.strip())
+                for elem in root:
+                    if _local_tag(elem.tag) == "sitemap":
+                        for child in elem:
+                            if _local_tag(child.tag) == "loc" and child.text and child.text.strip():
+                                child_sitemaps.append(child.text.strip())
+            elif root_tag == "urlset":
+                for elem in root:
+                    if _local_tag(elem.tag) == "url":
+                        for child in elem:
+                            if _local_tag(child.tag) == "loc" and child.text and child.text.strip():
+                                page_locs.append(child.text.strip())
         except ET.ParseError:
             pass
         return child_sitemaps, page_locs
@@ -422,7 +428,7 @@ class FullSiteCrawler:
         async with self._state_lock:
             if url in self._seen_urls:
                 return False
-            if self.config.max_pages > 0 and self._claimed_slots >= self.config.max_pages:
+            if self.config.max_pages > 0 and self.stats.pages_ok >= self.config.max_pages:
                 return False
 
             self._seen_urls.add(url)
@@ -589,6 +595,17 @@ class FullSiteCrawler:
                     continue
 
                 final_norm = normalize_url(page.url, strip_tracking=True) or url
+                if depth == 0 and not is_same_domain(
+                    final_norm,
+                    self.target_domain,
+                    include_subdomains=self.config.include_subdomains,
+                ):
+                    new_dom = extract_domain(final_norm, strip_www=True)
+                    if new_dom:
+                        self.target_domain = new_dom
+                        self.extractor.target_domain = new_dom
+                        self.storage.target_domain = new_dom
+
                 if not is_same_domain(
                     final_norm,
                     self.target_domain,
@@ -676,6 +693,7 @@ class FullSiteCrawler:
                     record.state = "http_error"
                     record.error = f"HTTP {status_code}"
                     self.stats.pages_http_error += 1
+                    await self._release_page_slot()
                     logger.warning(
                         f"[{status_code}] {url} ({elapsed_ms} ms) — página de erro guardada em {md_relpath}"
                     )
@@ -720,6 +738,7 @@ class FullSiteCrawler:
                     except Exception:
                         pass
 
+        await self._release_page_slot()
         record.state = "failed"
         record.error = last_error or "Erro desconhecido"
         record.crawled_at = datetime.now(timezone.utc).isoformat()

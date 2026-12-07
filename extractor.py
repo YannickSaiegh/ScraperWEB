@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
+import warnings
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 from urllib.parse import unquote, urljoin, urlsplit
@@ -27,6 +28,8 @@ from urllib.parse import unquote, urljoin, urlsplit
 from bs4 import BeautifulSoup, Comment, Tag
 from loguru import logger
 from markdownify import markdownify as md_convert
+
+warnings.filterwarnings("ignore", message="SOCKS support in urllib3.*")
 
 try:
     import trafilatura
@@ -1151,7 +1154,8 @@ class PageExtractor:
 
     @staticmethod
     def _extract_with_bs4_markdownify(soup: BeautifulSoup, base_url: str) -> str:
-        working_soup = PageExtractor._make_soup(str(soup))
+        # `soup` já não é utilizado após esta etapa, evitando re-serializar e re-parsear o DOM inteiro
+        working_soup = soup
 
         for comment in working_soup.find_all(string=lambda text: isinstance(text, Comment)):
             comment.extract()

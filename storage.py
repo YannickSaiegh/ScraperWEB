@@ -126,6 +126,7 @@ class StorageManager:
         self._jsonl_lock = asyncio.Lock()
         self._xray_lock = asyncio.Lock()
         self._fs_lock = asyncio.Lock()
+        self._claimed_paths: set[str] = set()
         self._asset_sem = asyncio.Semaphore(max(1, asset_concurrency))
         self._asset_inflight: dict[str, asyncio.Task[str | None]] = {}
         self._http_client: httpx.AsyncClient | None = None
@@ -259,6 +260,23 @@ class StorageManager:
             target.parent.mkdir(parents=True, exist_ok=True)
             if target.exists() and target.is_dir():
                 target = target / "index.md"
+
+            norm_key = str(target.resolve()).lower()
+            if norm_key in self._claimed_paths or (target.exists() and target.is_file()):
+                stem, dot, ext = target.name.rpartition(".")
+                base_stem = stem if dot else target.name
+                suffix_ext = f".{ext}" if dot else ""
+                idx = 2
+                while True:
+                    cand = target.with_name(f"{base_stem}__{idx}{suffix_ext}")
+                    cand_key = str(cand.resolve()).lower()
+                    if cand_key not in self._claimed_paths and not cand.exists():
+                        target = cand
+                        norm_key = cand_key
+                        break
+                    idx += 1
+
+            self._claimed_paths.add(norm_key)
             return target
 
     async def _append_dataset_record(self, page_data: ExtractedPageData) -> None:
