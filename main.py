@@ -74,6 +74,7 @@ def _render_summary_table(summary: dict[str, object], deep_xray: bool) -> None:
     table.add_row("Assets Descarregados", str(summary["assets_downloaded"]))
     table.add_section()
     table.add_row("Pasta da Extração", str(out_dir))
+    table.add_row("Starter Localhost (Ver Site)", str(out_dir / "Iniciar_Localhost.bat"))
     table.add_row("Dataset Completo (JSONL)", str(out_dir / "dataset.jsonl"))
     if deep_xray:
         table.add_row("Relatório Raio-X (Ocultos & APIs)", str(out_dir / "xray_hidden_report.json"))

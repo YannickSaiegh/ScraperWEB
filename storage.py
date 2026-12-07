@@ -23,6 +23,7 @@ import httpx
 from loguru import logger
 
 from extractor import ExtractedPageData
+from localhost_starter import write_localhost_starter
 from utils import (
     deduplicate_preserving_order,
     get_random_user_agent,
@@ -421,6 +422,9 @@ class StorageManager:
         serialized = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
         async with aiofiles.open(self.sitemap_path, mode="w", encoding="utf-8") as fh:
             await fh.write(serialized)
+        write_localhost_starter(self.domain_dir)
+        if self.domain_dir.parent.name.lower() != "output":
+            write_localhost_starter(self.domain_dir.parent)
         return self.sitemap_path
 
     async def write_xray_report(self, *, summary: dict[str, Any]) -> Path:
